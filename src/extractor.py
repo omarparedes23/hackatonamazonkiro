@@ -8,6 +8,7 @@ The LLM is ONLY used in this module. All other modules are deterministic.
 """
 
 import json
+import os
 from typing import Any
 
 from src.models import ContainerExperience, DEFAULTS, ProjectRequirements
@@ -21,6 +22,10 @@ _REQUIRED_FIELDS = {
     "team_size",
     "container_experience",
 }
+
+# Default Bedrock model ID for NL extraction. Override via the model_id parameter
+# of extract_via_llm(), or the ARCH_AGENT_MODEL_ID environment variable.
+DEFAULT_MODEL_ID = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
 
 # The extraction prompt sent to the LLM
 _EXTRACTION_PROMPT = """\
@@ -94,11 +99,15 @@ def parse_json_input(raw_input: str) -> ProjectRequirements:
     return _build_requirements(raw_input, data, inferred_fields=[])
 
 
-def extract_via_llm(raw_input: str) -> ProjectRequirements:
+def extract_via_llm(raw_input: str, model_id: str | None = None) -> ProjectRequirements:
     """Extract structured fields from natural language using Amazon Bedrock (Claude).
 
     Args:
         raw_input: Natural language description.
+        model_id: Bedrock model ID to use. Resolution order if not passed:
+            1. This parameter, if provided.
+            2. The ARCH_AGENT_MODEL_ID environment variable, if set.
+            3. DEFAULT_MODEL_ID as fallback.
 
     Returns:
         ProjectRequirements with inferred_fields populated for any defaults applied.
@@ -114,6 +123,8 @@ def extract_via_llm(raw_input: str) -> ProjectRequirements:
             "Install it with: pip install boto3"
         )
 
+    resolved_model_id = model_id or os.environ.get("ARCH_AGENT_MODEL_ID") or DEFAULT_MODEL_ID
+
     client = boto3.client("bedrock-runtime", region_name="us-east-1")
 
     body = json.dumps({
@@ -127,7 +138,7 @@ def extract_via_llm(raw_input: str) -> ProjectRequirements:
 
     try:
         response = client.invoke_model(
-            modelId="us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            modelId=resolved_model_id,
             contentType="application/json",
             accept="application/json",
             body=body,
@@ -148,7 +159,7 @@ def extract_via_llm(raw_input: str) -> ProjectRequirements:
         # Retry once on malformed response
         try:
             response2 = client.invoke_model(
-                modelId="us.anthropic.claude-haiku-4-5-20251001-v1:0",
+                modelId=resolved_model_id,
                 contentType="application/json",
                 accept="application/json",
                 body=body,

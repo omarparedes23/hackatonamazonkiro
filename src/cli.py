@@ -151,6 +151,12 @@ def _parse_args() -> argparse.Namespace:
         action="store_true",
         help="Auto-accept recommendation without prompting (for CI/testing).",
     )
+    parser.add_argument(
+        "--model-id",
+        type=str,
+        default=None,
+        help="Override the Bedrock model ID used for NL extraction (env: ARCH_AGENT_MODEL_ID).",
+    )
     return parser.parse_args()
 
 
@@ -190,7 +196,7 @@ def _extract(raw_input: str, args: argparse.Namespace):
     if input_type == "complete_json":
         requirements = parse_json_input(raw_input)
     else:
-        requirements = extract_via_llm(raw_input)
+        requirements = extract_via_llm(raw_input, args.model_id)
 
     # Apply overrides if provided
     if args.overrides:
