@@ -1,0 +1,83 @@
+# AWS Service Pricing - Static Table
+# Region: us-east-1 (N. Virginia)
+# Last verified: 2026-07-24
+# IMPORTANT: These prices were manually verified against the source URLs listed below.
+# If you update a price, update last_verified and confirm against the source_url.
+
+meta:
+  region: us-east-1
+  last_verified: "2026-07-24"
+  currency: USD
+  notes:
+    - "Prices are on-demand, no reserved instances or savings plans applied"
+    - "Free tier is NOT included in calculations (conservative: assume exhausted)"
+    - "Data transfer between services in the same region is $0.00/GB"
+    - "This is a simplified model — see known limitations in requirements.md"
+
+services:
+  lambda:
+    # Source: https://aws.amazon.com/lambda/pricing/
+    source_url: "https://aws.amazon.com/lambda/pricing/"
+    request_cost_per_million: 0.20
+    gb_second_cost: 0.0000166667
+    free_tier_requests: 1000000
+    free_tier_gb_seconds: 400000
+    notes: "x86 pricing. ARM (Graviton) is ~20% cheaper but not modeled here."
+
+  api_gateway_rest:
+    # Source: https://aws.amazon.com/api-gateway/pricing/
+    source_url: "https://aws.amazon.com/api-gateway/pricing/"
+    cost_per_million_requests: 3.50
+    # First 333M requests: $3.50/M, next 667M: $2.80/M, over 1B: $2.38/M
+    # We use the first tier ($3.50) for simplicity
+    data_transfer_per_gb: 0.09
+    notes: "REST API pricing. HTTP APIs are cheaper ($1.00/M) but REST is more common for enterprise."
+
+  dynamodb:
+    # Source: https://aws.amazon.com/dynamodb/pricing/
+    source_url: "https://aws.amazon.com/dynamodb/pricing/"
+    # On-demand pricing (pay-per-request)
+    write_request_cost_per_million: 1.25   # $0.625 per million WRU × 2 (1 WRU = 1KB write)
+    read_request_cost_per_million: 0.25    # $0.125 per million RRU × 2 (eventually consistent)
+    storage_gb_month: 0.25
+    notes: "On-demand mode. WRU=$0.625/M for 1KB writes. RRU=$0.125/M for eventually consistent 4KB reads. Simplified: we use 1.25/M writes, 0.25/M reads assuming mixed workload."
+
+  ecs_fargate:
+    # Source: https://aws.amazon.com/fargate/pricing/
+    source_url: "https://aws.amazon.com/fargate/pricing/"
+    # Linux/x86 pricing
+    vcpu_per_hour: 0.04048    # $0.000011244/vCPU-second × 3600
+    gb_memory_per_hour: 0.004445  # $0.000001235/GB-second × 3600
+    notes: "Linux/x86. Priced per-second with 1-minute minimum. 20GB ephemeral storage included."
+
+  alb:
+    # Source: https://aws.amazon.com/elasticloadbalancing/pricing/
+    source_url: "https://aws.amazon.com/elasticloadbalancing/pricing/"
+    hourly: 0.0225
+    lcu_hour: 0.008
+    notes: "Application Load Balancer. LCU = max of (new connections, active connections, processed bytes, rule evaluations). We estimate 2 LCU for typical workloads."
+
+  aurora_serverless_v2:
+    # Source: https://aws.amazon.com/rds/aurora/pricing/
+    source_url: "https://aws.amazon.com/rds/aurora/pricing/"
+    acu_hour: 0.12
+    storage_gb_month: 0.10
+    io_cost_per_million: 0.20
+    notes: "Aurora Serverless v2 (PostgreSQL-compatible). Min 0.5 ACU, scales automatically. 1 ACU = ~2GB RAM."
+
+  eks:
+    # Source: https://aws.amazon.com/eks/pricing/
+    source_url: "https://aws.amazon.com/eks/pricing/"
+    cluster_per_hour: 0.10
+    notes: "Standard Kubernetes version support. Extended support is $0.60/hr. Worker nodes (Fargate or EC2) billed separately."
+
+  rds_aurora:
+    # Source: https://aws.amazon.com/rds/aurora/pricing/
+    source_url: "https://aws.amazon.com/rds/aurora/pricing/"
+    # db.r6g.large: 2 vCPU, 16 GiB RAM
+    db_r6g_large_per_hour: 0.260
+    storage_gb_month: 0.10
+    io_cost_per_million: 0.20
+    # Multi-AZ doubles the instance cost
+    multi_az_multiplier: 2.0
+    notes: "Aurora PostgreSQL db.r6g.large (Graviton2). Multi-AZ for HA doubles instance cost."

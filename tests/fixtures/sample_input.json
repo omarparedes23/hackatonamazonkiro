@@ -1,0 +1,8 @@
+{
+    "traffic_rps_month": 1000000,
+    "availability_target": 99.9,
+    "budget_monthly_usd": 500,
+    "has_pii": true,
+    "team_size": 3,
+    "container_experience": "basic"
+}

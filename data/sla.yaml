@@ -1,0 +1,64 @@
+# AWS Service Level Agreements - Composite Availability Data
+# Region: us-east-1
+# Last verified: 2026-07-24
+# Source: Individual service SLA documents at https://aws.amazon.com/legal/service-level-agreements/
+#
+# NOTE: These are the SLA commitment percentages (Monthly Uptime Percentage).
+# Actual availability is typically higher, but we use the contractual SLA
+# for conservative, auditable estimates.
+
+meta:
+  last_verified: "2026-07-24"
+  notes:
+    - "SLA = contractual Monthly Uptime Percentage guarantee"
+    - "Composite availability = product of individual SLAs in the request path"
+    - "Multi-AZ deployments are assumed for managed services (Aurora, ECS, EKS)"
+
+services:
+  # Serverless stack (Option A)
+  api_gateway:
+    sla_percent: 99.95
+    source_url: "https://aws.amazon.com/api-gateway/sla/"
+    notes: "REST and HTTP APIs"
+
+  lambda:
+    sla_percent: 99.95
+    source_url: "https://aws.amazon.com/lambda/sla/"
+    notes: "Compute SLA"
+
+  dynamodb:
+    sla_percent: 99.999
+    source_url: "https://aws.amazon.com/dynamodb/sla/"
+    notes: "Global tables: 99.999%. Single-region table: 99.99%"
+
+  # Managed containers stack (Option B)
+  alb:
+    sla_percent: 99.99
+    source_url: "https://aws.amazon.com/elasticloadbalancing/sla/"
+    notes: "Application Load Balancer, multi-AZ"
+
+  ecs_fargate:
+    sla_percent: 99.99
+    source_url: "https://aws.amazon.com/compute/sla/"
+    notes: "ECS/Fargate covered under AWS Compute SLA"
+
+  aurora:
+    sla_percent: 99.99
+    source_url: "https://aws.amazon.com/rds/sla/"
+    notes: "Aurora Multi-AZ deployment"
+
+  # Enterprise Kubernetes stack (Option C)
+  eks:
+    sla_percent: 99.95
+    source_url: "https://aws.amazon.com/eks/sla/"
+    notes: "EKS control plane SLA"
+
+  rds_aurora:
+    sla_percent: 99.99
+    source_url: "https://aws.amazon.com/rds/sla/"
+    notes: "RDS Aurora Multi-AZ (same as aurora above, explicit for clarity)"
+
+# Composite SLA calculations (for reference):
+# Option A (Serverless): API Gateway × Lambda × DynamoDB = 0.9995 × 0.9995 × 0.9999 = 99.89%
+# Option B (ECS Fargate): ALB × ECS Fargate × Aurora = 0.9999 × 0.9999 × 0.9999 = 99.97%
+# Option C (EKS): ALB × EKS × Fargate × RDS Aurora = 0.9999 × 0.9995 × 0.9999 × 0.9999 = 99.92%
