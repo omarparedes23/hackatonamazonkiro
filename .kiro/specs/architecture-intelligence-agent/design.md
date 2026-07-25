@@ -117,6 +117,8 @@ echo "requirement" | arch-agent --overrides '{"has_pii": false}'
 
 **Template approach**: Python string templating (f-strings or `textwrap.dedent`) — no Jinja2 dependency needed for this scope.
 
+**Implementation note**: The ADR template is implemented as inline Python functions (f-strings), not as a separate `.md` template file. The rendering logic lives in `src/adr_generator.py` across `_render_title`, `_render_status`, `_render_context`, `_render_decision`, `_render_consequences`, and `_render_metadata`. This was a deliberate choice for this project's scope; see the file tree note below.
+
 **Recommendation logic** (deterministic):
 1. Eliminate options where team_fit == "Poor"
 2. Among remaining, filter by budget compliance (cost ≤ budget_monthly_usd)
@@ -131,6 +133,8 @@ echo "requirement" | arch-agent --overrides '{"has_pii": false}'
 **Responsibility**: Produce a Kiro-compatible `requirements.md` in EARS notation for the confirmed architecture.
 
 **Template**: Each architecture in the catalog has a pre-written set of EARS requirement templates that get populated with concrete values (region, budget, availability, team constraints).
+
+**Implementation note**: As with the ADR Generator, these EARS templates are implemented as inline Python functions (f-strings), not as separate `.md` template files. The rendering logic lives in `src/handoff_generator.py`, with one function per architecture: `_ears_serverless` (Option A), `_ears_ecs_fargate` (Option B), and `_ears_eks` (Option C) — matching the original one-template-per-architecture design, just as functions instead of files.
 
 ---
 
@@ -443,12 +447,10 @@ architecture-intelligence-agent/
 │   ├── pricing.yaml                 # Static AWS pricing (us-east-1)
 │   ├── sla.yaml                     # AWS service SLAs
 │   └── catalog.py                   # Architecture definitions + sizing formulas
-├── templates/
-│   ├── adr_template.md              # ADR markdown skeleton
-│   └── handoff/
-│       ├── serverless.md            # EARS template for option A
-│       ├── ecs_fargate.md           # EARS template for option B
-│       └── eks.md                   # EARS template for option C
+├── templates/                        # NOT USED in the current implementation.
+│                                      # ADR and handoff templates are implemented inline
+│                                      # as Python f-strings in adr_generator.py and
+│                                      # handoff_generator.py (see Component 5/6 notes above).
 ├── tests/
 │   ├── test_extractor.py
 │   ├── test_evaluator.py

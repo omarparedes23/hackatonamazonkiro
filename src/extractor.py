@@ -99,6 +99,35 @@ def parse_json_input(raw_input: str) -> ProjectRequirements:
     return _build_requirements(raw_input, data, inferred_fields=[])
 
 
+def _strip_markdown_fences(text: str) -> str:
+    """Remove a markdown code fence wrapping (e.g. ```json ... ``` or ``` ... ```).
+
+    LLMs are sometimes asked not to wrap JSON output in markdown fences but do it
+    anyway. This strips a single fence pair if present, tolerating it rather than
+    relying on the model to obey the prompt. Text without a leading fence is
+    returned unchanged.
+
+    Args:
+        text: Raw text possibly wrapped in a markdown code fence.
+
+    Returns:
+        The text with the fence removed (if present), trimmed of surrounding
+        whitespace.
+    """
+    stripped = text.strip()
+    if not stripped.startswith("```"):
+        return stripped
+
+    lines = stripped.splitlines()
+    # Drop the opening fence line (e.g. "```json" or "```")
+    lines = lines[1:]
+    # Drop the closing fence line, if present
+    if lines and lines[-1].strip() == "```":
+        lines = lines[:-1]
+
+    return "\n".join(lines).strip()
+
+
 def extract_via_llm(raw_input: str, model_id: str | None = None) -> ProjectRequirements:
     """Extract structured fields from natural language using Amazon Bedrock (Claude).
 
@@ -154,7 +183,7 @@ def extract_via_llm(raw_input: str, model_id: str | None = None) -> ProjectRequi
     # Extract text content from Claude response
     try:
         text_content = response_body["content"][0]["text"]
-        extracted = json.loads(text_content)
+        extracted = json.loads(_strip_markdown_fences(text_content))
     except (KeyError, IndexError, json.JSONDecodeError) as e:
         # Retry once on malformed response
         try:
@@ -166,7 +195,7 @@ def extract_via_llm(raw_input: str, model_id: str | None = None) -> ProjectRequi
             )
             response_body2 = json.loads(response2["body"].read())
             text_content2 = response_body2["content"][0]["text"]
-            extracted = json.loads(text_content2)
+            extracted = json.loads(_strip_markdown_fences(text_content2))
         except Exception as retry_e:
             raise RuntimeError(
                 f"LLM returned malformed response after retry. "
