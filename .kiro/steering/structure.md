@@ -72,6 +72,19 @@ D:\tempo\claudecode\cfhackaton\
 └── README.md
 ```
 
+## Downstream Generated Infrastructure
+
+When a spec under `.kiro/specs/<name>/` originates from an Architecture
+Intelligence Agent handoff (it has a sibling ADR, or its `requirements.md`
+references "Architecture Intelligence Agent" in the footer), the CDK
+infrastructure generated for that spec MUST be placed in
+`output/<spec-name>/infra/` — never at the repo root and never inside
+`.kiro/specs/<name>/`.
+
+Both the repo root and `.kiro/specs/` are tracked in git; this generated
+infrastructure is disposable, per-run output, following the same convention
+already documented above for `output/` (gitignored except `.gitkeep`).
+
 ## Naming Conventions
 
 - **Modules**: snake_case, descriptive (`cost_calculator.py` not `calc.py`)
